@@ -1,15 +1,17 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useStore, Employee } from "@/lib/store";
+import { useStore } from "@/lib/store";
 import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { GlassCard } from "@/components/ui/glass-card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
-import { CheckCircle, XCircle, MessageSquare, DollarSign, Calendar } from "lucide-react";
+import { DollarSign, Calendar, ListTodo, Trash2, Edit2, Plus, CheckCircle, Clock } from "lucide-react";
 import { format } from "date-fns";
+import { useForm } from "react-hook-form";
+import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 
 interface EmployeeDetailProps {
   employeeId: string;
@@ -17,12 +19,13 @@ interface EmployeeDetailProps {
 }
 
 export function EmployeeDetailView({ employeeId, onClose }: EmployeeDetailProps) {
-  const { employees, updateSalary, updateLeaveStatus, sendQuery, projectTasks } = useStore();
+  const { employees, updateSalary, updateLeaveStatus, sendQuery, projectTasks, deleteProjectTask, updateProjectTask, addProjectTask, projects } = useStore();
   const employee = employees.find(e => e.id === employeeId);
   
   const [queryText, setQueryText] = useState("");
   const [salaryEdit, setSalaryEdit] = useState(false);
   const [tempSalary, setTempSalary] = useState(employee?.salary);
+  const [isTaskAddOpen, setIsTaskAddOpen] = useState(false);
 
   if (!employee) return null;
 
@@ -57,8 +60,9 @@ export function EmployeeDetailView({ employeeId, onClose }: EmployeeDetailProps)
       </DialogHeader>
 
       <Tabs defaultValue="overview" className="mt-6">
-        <TabsList className="bg-white/5 border border-white/10 w-full justify-start">
+        <TabsList className="bg-white/5 border border-white/10 w-full justify-start overflow-x-auto">
           <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="tasks">Tasks</TabsTrigger>
           <TabsTrigger value="salary">Salary & Incentives</TabsTrigger>
           <TabsTrigger value="leaves">Leave Management</TabsTrigger>
           <TabsTrigger value="queries">Queries & Feedback</TabsTrigger>
@@ -80,24 +84,78 @@ export function EmployeeDetailView({ employeeId, onClose }: EmployeeDetailProps)
             </GlassCard>
           </div>
 
-          <h3 className="font-bold text-lg mt-6 mb-2">Current Tasks</h3>
-          <ScrollArea className="h-[200px] border border-white/10 rounded-lg p-2">
+          <h3 className="font-bold text-lg mt-6 mb-2">Recent Activity</h3>
+          {/* Placeholder for recent activity if needed, or reuse tasks/leaves summary */}
+          <div className="space-y-2">
+             {employee.leaves.length > 0 && (
+               <div className="bg-white/5 p-3 rounded border border-white/10 flex justify-between items-center">
+                 <span className="text-sm text-muted-foreground">Last Leave Request</span>
+                 <span className={cn("text-xs px-2 py-0.5 rounded-full uppercase", employee.leaves[employee.leaves.length-1].status === 'pending' ? "bg-yellow-500/20 text-yellow-500" : "bg-white/10 text-white")}>
+                   {employee.leaves[employee.leaves.length-1].status}
+                 </span>
+               </div>
+             )}
+             <div className="bg-white/5 p-3 rounded border border-white/10 flex justify-between items-center">
+                 <span className="text-sm text-muted-foreground">Last Salary Update</span>
+                 <span className="text-xs text-white">
+                   {format(employee.salary.lastUpdated, 'MMM d, yyyy')}
+                 </span>
+             </div>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="tasks" className="mt-4 space-y-4">
+          <div className="flex justify-between items-center">
+             <h3 className="font-bold text-lg">Assigned Tasks</h3>
+             <Dialog open={isTaskAddOpen} onOpenChange={setIsTaskAddOpen}>
+               <DialogTrigger asChild>
+                 <Button size="sm" className="bg-primary text-white gap-2">
+                   <Plus className="h-4 w-4" /> Add Task
+                 </Button>
+               </DialogTrigger>
+               <AddTaskForm 
+                 employeeId={employeeId} 
+                 projects={projects} 
+                 onClose={() => setIsTaskAddOpen(false)} 
+               />
+             </Dialog>
+          </div>
+
+          <ScrollArea className="h-[350px] border border-white/10 rounded-lg p-2">
             {employeeTasks.length > 0 ? employeeTasks.map(task => (
-              <div key={task.id} className="flex justify-between items-center p-3 hover:bg-white/5 rounded-lg border-b border-white/5 last:border-0">
-                <div>
-                  <p className="font-medium text-sm">{task.name}</p>
-                  <span className={cn(
-                    "text-[10px] px-2 py-0.5 rounded-full",
-                    task.status === 'completed' ? "bg-green-500/20 text-green-500" : 
-                    task.status === 'inprogress' ? "bg-blue-500/20 text-blue-500" : "bg-white/10 text-muted-foreground"
-                  )}>
-                    {task.status === 'todo' ? 'To Do' : task.status === 'inprogress' ? 'In Progress' : 'Completed'}
-                  </span>
+              <div key={task.id} className="flex flex-col gap-2 p-3 hover:bg-white/5 rounded-lg border-b border-white/5 last:border-0 group">
+                <div className="flex justify-between items-start">
+                  <div>
+                    <p className="font-medium text-sm text-white">{task.name}</p>
+                    <p className="text-xs text-muted-foreground line-clamp-1">{task.description}</p>
+                  </div>
+                  <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <Button size="icon" variant="ghost" className="h-6 w-6 text-destructive" onClick={() => deleteProjectTask(task.id)}>
+                      <Trash2 className="h-3 w-3" />
+                    </Button>
+                  </div>
                 </div>
-                <span className="text-xs text-muted-foreground">{format(new Date(task.deadline), 'MMM d')}</span>
+                
+                <div className="flex items-center justify-between mt-1">
+                   <select 
+                      className="bg-black text-white text-[10px] border border-white/20 rounded px-2 py-1 w-24"
+                      value={task.status}
+                      onChange={(e) => updateProjectTask(task.id, { status: e.target.value as any })}
+                   >
+                     <option value="todo">To Do</option>
+                     <option value="inprogress">In Progress</option>
+                     <option value="completed">Completed</option>
+                   </select>
+                   <span className="text-xs text-muted-foreground flex items-center gap-1">
+                     <Clock className="h-3 w-3" /> {format(new Date(task.deadline), 'MMM d')}
+                   </span>
+                </div>
               </div>
             )) : (
-              <p className="text-center text-muted-foreground py-8">No active tasks assigned.</p>
+              <div className="text-center py-10 text-muted-foreground">
+                <ListTodo className="h-8 w-8 mx-auto mb-2 opacity-20" />
+                <p>No tasks assigned.</p>
+              </div>
             )}
           </ScrollArea>
         </TabsContent>
@@ -233,6 +291,68 @@ export function EmployeeDetailView({ employeeId, onClose }: EmployeeDetailProps)
           </div>
         </TabsContent>
       </Tabs>
+    </DialogContent>
+  );
+}
+
+function AddTaskForm({ onClose, employeeId, projects }: { onClose: () => void, employeeId: string, projects: any[] }) {
+  const { addProjectTask } = useStore();
+  const { register, handleSubmit } = useForm();
+
+  const onSubmit = (data: any) => {
+    addProjectTask({ 
+      ...data, 
+      assignedToId: employeeId,
+      projectId: data.projectId || projects[0]?.id // Default to first project if none selected or general
+    });
+    onClose();
+  };
+
+  return (
+    <DialogContent className="bg-[#0a0a10] border-white/10 text-white z-[110]">
+      <DialogHeader>
+        <DialogTitle>Assign Task</DialogTitle>
+      </DialogHeader>
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 mt-4">
+        <div className="space-y-2">
+          <Label>Task Name</Label>
+          <Input {...register("name", { required: true })} className="bg-white/5 border-white/10" />
+        </div>
+        
+        <div className="space-y-2">
+          <Label>Project</Label>
+          <select {...register("projectId")} className="w-full h-10 rounded-md bg-white/5 border border-white/10 text-sm px-3 focus:outline-none focus:ring-2 focus:ring-primary/50">
+             {projects.map(p => (
+               <option key={p.id} value={p.id}>{p.name}</option>
+             ))}
+          </select>
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-2">
+             <Label>Deadline</Label>
+             <Input type="date" {...register("deadline", { required: true })} className="bg-white/5 border-white/10" />
+          </div>
+          <div className="space-y-2">
+             <Label>Points</Label>
+             <Input type="number" {...register("points")} defaultValue={10} className="bg-white/5 border-white/10" />
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label>Status</Label>
+          <select {...register("status")} className="w-full h-10 rounded-md bg-white/5 border border-white/10 text-sm px-3 focus:outline-none focus:ring-2 focus:ring-primary/50">
+            <option value="todo">To Do</option>
+            <option value="inprogress">In Progress</option>
+            <option value="completed">Completed</option>
+          </select>
+        </div>
+
+        <div className="flex justify-end gap-2 mt-4">
+           <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
+           <Button type="submit" className="bg-primary text-white">Assign</Button>
+        </div>
+      </form>
     </DialogContent>
   );
 }
