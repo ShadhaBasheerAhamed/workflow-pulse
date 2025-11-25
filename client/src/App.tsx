@@ -7,6 +7,7 @@ import NotFound from "@/pages/not-found";
 import LoginPage from "@/pages/auth/login";
 import EmployeeDashboard from "@/pages/dashboard/employee";
 import AdminDashboard from "@/pages/dashboard/admin";
+import ManagementDashboard from "@/pages/dashboard/management";
 
 function Router() {
   return (
@@ -14,6 +15,7 @@ function Router() {
       <Route path="/" component={LoginPage} />
       <Route path="/dashboard" component={EmployeeDashboard} />
       <Route path="/admin" component={AdminDashboard} />
+      <Route path="/management" component={ManagementDashboard} />
       <Route component={NotFound} />
     </Switch>
   );

@@ -1,0 +1,344 @@
+Build a fully dynamic “Team Management + Project Assignment + Task Tracking” module with the following requirements:
+
+📌 CORE REQUIREMENT
+
+Create a working system where:
+
+✔ Admin can add employees in real time
+✔ Admin can add projects in real time
+✔ Admin can add tasks in real time
+✔ Employees can be assigned to:
+
+Development Team
+
+Video Editing Team
+
+Digital Marketing Team
+
+Designing / Post Creation Team
+
+✔ All buttons (Add, Edit, Delete, Save) MUST work
+✔ Everything must be stored in database
+✔ UI must allow real-time display of added items
+🎯 What This Module Must Do
+1️⃣ Dynamic Employee Management
+
+Admin should be able to:
+
+→ Add Employee
+
+Fields:
+
+Name
+
+Team
+
+Role
+
+Email
+
+Phone
+
+Status (Active/Inactive)
+
+→ Edit Employee
+→ Delete Employee
+→ Search Employees
+→ Filter by Team (Development, Editing, DM, Post Making)
+Example employees (seed data to load by default):
+
+Development Team
+
+Rama (Senior Developer)
+
+Gopika
+
+Shadha
+
+Haris
+
+Abu
+
+Editing / Digital Marketing Team
+
+Imitiyas
+
+Ragav
+
+Kumar
+
+Nihil
+
+2️⃣ Dynamic Project Management
+
+Admin should be able to:
+
+→ Add Project
+
+Fields:
+
+Project Name
+
+Description
+
+Deadline
+
+Assigned Team
+
+Assigned Employees (multi-select)
+
+Priority (High/Medium/Low)
+
+→ Edit Project
+→ Delete Project
+→ View project details
+→ Add tasks under a project
+
+Projects must show:
+
+Progress bar
+
+Assigned team
+
+Number of tasks
+
+Completed tasks %
+
+3️⃣ Dynamic Task Management
+
+Admin should be able to:
+
+→ Add Task
+
+Fields:
+
+Task Name
+
+Description
+
+Project
+
+Assigned Employee
+
+Status (To Do, In Progress, Completed)
+
+Points / Weight
+
+Deadline
+
+→ Edit Task
+→ Delete Task
+→ Reassign task
+→ Change task status in real time
+
+Employees must see:
+
+Tasks assigned to them
+
+Status update options
+
+Task completion button
+
+⚙️ FUNCTIONAL REQUIREMENTS
+✔ All buttons must work:
+
+Add
+
+Edit
+
+Save
+
+Update
+
+Delete
+
+Assign
+
+Filter
+
+Search
+
+✔ Real-time update after operations
+
+Use:
+WebSockets or instant re-rendering on frontend
+
+✔ Everything should be stored in DB
+
+Use MongoDB or SQL depending on AI builder defaults.
+
+📁 DATABASE (Minimal Schema)
+Employee:
+{
+  name: String,
+  role: String,
+  team: Enum: ["Development", "Editing", "Marketing", "PostMaking"],
+  email: String,
+  phone: String,
+  status: "active" | "inactive"
+}
+
+Project:
+{
+  name: String,
+  description: String,
+  deadline: Date,
+  team: String,
+  assignedEmployees: [employeeId],
+  progress: Number
+}
+
+Task:
+{
+  name: String,
+  description: String,
+  projectId: ObjectId,
+  assignedTo: employeeId,
+  status: "todo" | "inprogress" | "completed",
+  points: Number,
+  deadline: Date
+}
+
+🎨 UI REQUIREMENTS
+Must include:
+
+Add Employee button
+
+Add Project button
+
+Add Task button
+
+Pop-up forms with fields
+
+Table listing employees
+
+Table listing projects
+
+Table listing tasks
+
+Filter by team
+
+Filter by project
+
+Sort by deadline, points, status
+
+Layout style:
+
+Clean, professional
+
+Glass or gradient accents
+
+Animated modals
+
+Smooth form validation
+
+Responsive (mobile + web)
+
+🔄 WORKFLOWS REQUIRED
+➤ Workflow 1: Add Employee
+
+Click “Add Employee”
+
+Form opens
+
+Enter:
+
+Name: Rama
+
+Team: Development
+
+Role: Senior Developer
+
+Save → Employee appears dynamically in list
+
+➤ Workflow 2: Add Project
+
+Click “Add Project”
+
+Fill fields
+
+Choose team
+
+Select employees from that team
+
+Save → Project card appears
+
+➤ Workflow 3: Add Task
+
+Click “Add Task”
+
+Select project
+
+Select employee
+
+Set points & deadline
+
+Save → Automatically added under project
+
+➤ Workflow 4: Employee Updating Task
+
+Employee sees assigned tasks
+
+Mark as:
+
+To Do
+
+In Progress
+
+Completed
+
+Backend updates status
+
+Project progress updates automatically
+
+🧠 LOGIC REQUIREMENTS
+✔ When task status changes to “Completed”
+
+Points must be awarded to that employee.
+
+✔ When a project’s tasks update
+
+Project progress = (completed tasks / total tasks) * 100
+
+✔ When employees are added
+
+They should instantly appear in team filters.
+
+✔ When projects are added
+
+Tasks dropdown must show the new project.
+
+🤝 INTEGRATION REQUIREMENTS
+Frontend:
+
+Must be dynamic
+
+Must show real-time updates
+
+All modals must validate forms
+
+Use state management if needed
+
+Backend:
+
+REST APIs
+
+CRUD operations for:
+
+Employee
+
+Project
+
+Task
+
+Realtime:
+
+Notify UI instantly when:
+
+Task added
+
+Task updated
+
+Project updated
+
+Employee added
