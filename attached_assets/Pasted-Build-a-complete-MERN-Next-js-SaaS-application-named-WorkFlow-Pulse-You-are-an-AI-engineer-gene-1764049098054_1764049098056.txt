@@ -1,0 +1,456 @@
+Build a complete MERN + Next.js SaaS application named “WorkFlow Pulse”
+
+You are an AI engineer generating a full-stack application.
+Build the entire project using the specifications below.
+
+🔥 PROJECT NAME:
+
+WorkFlow Pulse — Real-time Employee Productivity, Task & Salary Tracking System
+
+🎯 GOAL:
+
+Build a mobile-first, visually stunning, real-time employee management system that includes:
+
+Daily task + module completion
+
+Attendance tracking
+
+Points & incentives calculation
+
+Monthly salary calculation
+
+Employee & admin dashboards
+
+Live updates using WebSockets
+
+Gamification (badges, streaks, leaderboard)
+
+🖥 TECH STACK
+Frontend
+
+Next.js 14 (App Router)
+
+React 18
+
+Tailwind CSS
+
+Framer Motion (animations)
+
+Axios for API calls
+
+Backend
+
+Node.js
+
+Express
+
+JWT Authentication
+
+MongoDB + Mongoose
+
+Socket.io (real-time updates)
+
+Deployment
+
+Frontend → Vercel
+
+Backend → Render / Railway / AWS
+
+DB → MongoDB Atlas
+
+📁 REQUIRED FOLDER STRUCTURE
+root/
+│── server/                # Express backend
+│   ├── models/
+│   ├── routes/
+│   ├── middleware/
+│   ├── utils/
+│   ├── config/
+│   └── server.js
+│
+└── client/                # Next.js frontend
+    ├── app/
+    ├── components/
+    ├── styles/
+    └── public/
+
+📘 FULL FEATURE REQUIREMENTS (BUILD ALL)
+1️⃣ Authentication Module
+
+Login with email + password
+
+JWT based
+
+Three roles:
+
+ADMIN
+
+HR
+
+EMPLOYEE
+
+Protect all dashboards
+
+Store token in localStorage
+
+Auto-redirect based on role
+
+2️⃣ Employee Module
+
+Admin/HR can:
+
+Create employee
+
+Edit employee
+
+Activate/Deactivate
+
+Set:
+
+Name
+
+Role
+
+Department
+
+Base salary
+
+Bank details
+
+Employees can see only their own data.
+
+3️⃣ Task & Module Management
+
+Admin defines:
+
+Tasks (e.g., Sales, Support)
+
+Modules under each task
+
+Each module has:
+
+Title
+
+Points
+
+Employee sees only today's assigned tasks.
+
+4️⃣ Daily Task Execution (Employee)
+
+Employee features:
+
+See list of tasks
+
+Expand task → view modules
+
+Tick each module
+
+Each tick:
+
+Adds points
+
+Updates backend
+
+Shows animation
+
+Updates dashboard in real time
+
+5️⃣ Attendance Tracking
+
+Employee:
+
+Mark attendance:
+
+PRESENT
+
+ABSENT
+
+HALF DAY
+
+WFH
+
+LEAVE
+
+Admin:
+
+Override attendance
+
+UI:
+
+Mini calendar view
+
+Colored dots per day
+
+6️⃣ Points & Salary Engine
+
+System must calculate:
+
+Daily points = sum of module points
+Monthly points = sum of all days
+Incentive = monthlyPoints × perPointValue
+
+Monthly salary =
+
+baseSalary + incentive + bonus – deductions
+
+
+Admin can finalize salary.
+
+Generate salary slip (PDF optional).
+
+7️⃣ Gamification Layer (build completely)
+Badges
+
+Consistent Performer
+
+Streak Master
+
+100 Points Club
+
+Early Finisher
+
+Streaks
+
+Count consecutive productive days
+
+Leaderboard
+
+Daily leaderboard
+
+Monthly leaderboard
+
+Department leaderboard
+
+8️⃣ Admin Dashboard (include all)
+
+Build with beautiful visuals:
+
+Show:
+
+Total employees
+
+Today’s attendance
+
+Total points today
+
+Monthly points trend
+
+Department productivity
+
+Heatmap (GitHub-style task completion)
+
+Leaderboard
+
+Live activity feed:
+
+“Rohit completed Support Task +5 pts”
+
+“Priya marked PRESENT”
+
+“Aisha added extra task”
+
+9️⃣ Employee Dashboard (mobile-first)
+
+Include:
+
+Greeting card “Hi, {name} 👋”
+
+Today's points
+
+Progress ring (animated)
+
+Attendance strip
+
+Task list with checkboxes
+
+Salary preview
+
+Streak indicator
+
+Weekly analytics
+
+🔟 Real-Time Updates (Required)
+
+Use Socket.io for:
+
+Live points updates
+
+Admin dashboard live refresh
+
+Live leaderboard
+
+Live feed events
+
+1️⃣1️⃣ Database Schema (build all models)
+User
+
+name
+
+email
+
+password
+
+role
+
+employeeId (FK)
+
+Employee
+
+name
+
+empCode
+
+department
+
+roleTitle
+
+baseSalary
+
+joinDate
+
+status
+
+bankDetails
+
+Task
+
+name
+
+category
+
+TaskModule
+
+taskId
+
+moduleName
+
+points
+
+DailyTaskLog
+
+employee
+
+task
+
+module
+
+date
+
+isCompleted
+
+pointsEarned
+
+Attendance
+
+employee
+
+date
+
+status
+
+Salary
+
+month/year
+
+employeeId
+
+base
+
+incentive
+
+total
+
+1️⃣2️⃣ API Endpoints (build all)
+Auth
+
+POST /api/auth/login
+
+Employees
+
+GET /api/employees
+
+POST /api/employees/create
+
+Tasks
+
+GET /api/tasks/for-employee
+
+POST /api/tasks/toggle-module
+
+Attendance
+
+POST /api/attendance/mark
+
+GET /api/attendance/history
+
+Salary
+
+GET /api/salary/preview
+
+POST /api/salary/finalize
+
+Dashboard
+
+GET /api/stats/dashboard
+
+GET /api/stats/leaderboard
+
+1️⃣3️⃣ UI/UX Requirements (VISUALLY PREMIUM)
+
+Use TAILWIND + FRAMER MOTION to make:
+
+☑ Glassmorphism cards
+☑ Neon gradients
+☑ Animated progress rings
+☑ Smooth checkbox tick animations
+☑ Dashboard card hover scale
+☑ Page transitions
+☑ Bottom mobile nav
+☑ Shimmer skeleton loaders
+☑ Emoji-based feedback & microinteractions
+Design Style:
+
+Gradient backgrounds
+
+Rounded-2xl
+
+Soft shadows
+
+Color palette:
+
+Electric Indigo #635BFF
+
+Neon Mint #20F2C7
+
+Hot Pink #FF4F9A
+
+Emerald #3DDC97
+
+1️⃣4️⃣ Landing Page (Optional)
+
+If generating landing page:
+
+Hero section with neon gradient
+
+Lottie animation
+
+Pricing plans
+
+"Start tracking productivity today" CTA
+
+1️⃣5️⃣ Final Output Requirements
+
+The AI must generate:
+
+✔ Complete frontend Next.js project
+✔ Complete backend Express project
+✔ Full API layer
+✔ All models
+✔ Reusable UI components
+✔ Dashboards
+✔ Task system
+✔ Salary engine
+✔ Gamification
+✔ Real-time updates
+✔ Mobile + web responsive design
+✔ Deployment instructions
