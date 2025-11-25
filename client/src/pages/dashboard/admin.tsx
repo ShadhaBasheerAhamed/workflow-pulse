@@ -1,128 +1,123 @@
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { GlassCard } from "@/components/ui/glass-card";
 import { useStore } from "@/lib/store";
-import { motion, AnimatePresence } from "framer-motion";
-import { Users, CheckCircle, Activity, Trophy, Bell, Plus, Clock } from "lucide-react";
-import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, AreaChart, Area } from 'recharts';
-import { NotificationPopover } from "@/components/layout/notification-popover";
-import { formatDistanceToNow } from "date-fns";
-
-const data = [
-  { name: 'Mon', points: 4000 },
-  { name: 'Tue', points: 3000 },
-  { name: 'Wed', points: 2000 },
-  { name: 'Thu', points: 2780 },
-  { name: 'Fri', points: 1890 },
-  { name: 'Sat', points: 2390 },
-  { name: 'Sun', points: 3490 },
-];
+import { motion } from "framer-motion";
+import { Users, CheckCircle, AlertTriangle, Search, Filter, MoreVertical } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { useState } from "react";
+import { Dialog, DialogTrigger } from "@/components/ui/dialog";
+import { EmployeeDetailView } from "@/components/admin/employee-detail-view";
+import { cn } from "@/lib/utils";
 
 export default function AdminDashboard() {
-  const { currentUser, notifications } = useStore();
-  
-  // Filter notifications to create a "Live Feed" simulation
-  const liveFeed = notifications.slice(0, 5);
+  const { employees, notifications } = useStore();
+  const [search, setSearch] = useState("");
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState<string | null>(null);
+
+  const pendingLeaves = employees.reduce((acc, emp) => acc + emp.leaves.filter(l => l.status === 'pending').length, 0);
+  const activeEmployees = employees.filter(e => e.status === 'active').length;
+
+  const filteredEmployees = employees.filter(emp => 
+    emp.name.toLowerCase().includes(search.toLowerCase()) ||
+    emp.team.toLowerCase().includes(search.toLowerCase())
+  );
 
   return (
     <DashboardLayout>
-      <header className="flex items-center justify-between mb-8">
+      <header className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
         <div>
-          <h1 className="text-3xl font-display font-bold text-white">Admin Overview</h1>
-          <p className="text-muted-foreground">Real-time system monitoring</p>
+          <h1 className="text-3xl font-display font-bold text-white">HR & Admin Console</h1>
+          <p className="text-muted-foreground">Manage employees, leaves, and payroll.</p>
         </div>
-        <div className="flex gap-3 md:hidden">
-          {/* Mobile Header Actions */}
-          <NotificationPopover />
+        
+        <div className="flex gap-4">
+           <div className="bg-white/5 rounded-lg p-3 flex items-center gap-3 border border-white/10">
+             <div className="h-10 w-10 rounded-full bg-yellow-500/20 flex items-center justify-center text-yellow-500">
+               <AlertTriangle className="h-5 w-5" />
+             </div>
+             <div>
+               <p className="text-xl font-bold text-white leading-none">{pendingLeaves}</p>
+               <p className="text-[10px] text-muted-foreground uppercase">Pending Leaves</p>
+             </div>
+           </div>
+           <div className="bg-white/5 rounded-lg p-3 flex items-center gap-3 border border-white/10">
+             <div className="h-10 w-10 rounded-full bg-primary/20 flex items-center justify-center text-primary">
+               <Users className="h-5 w-5" />
+             </div>
+             <div>
+               <p className="text-xl font-bold text-white leading-none">{activeEmployees}</p>
+               <p className="text-[10px] text-muted-foreground uppercase">Active Staff</p>
+             </div>
+           </div>
         </div>
       </header>
 
-      {/* Top Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-        {[
-          { label: "Total Employees", value: "124", icon: Users, color: "text-primary" },
-          { label: "Present Today", value: "98", icon: CheckCircle, color: "text-secondary" },
-          { label: "Total Points", value: "45.2k", icon: Activity, color: "text-accent" },
-          { label: "Top Dept", value: "Sales", icon: Trophy, color: "text-yellow-400" },
-        ].map((stat, idx) => (
-          <GlassCard key={idx} className="p-4 flex flex-col justify-between h-32 relative overflow-hidden group hover:-translate-y-1 transition-transform">
-             <div className={`absolute top-[-10px] right-[-10px] p-4 rounded-full bg-white/5 group-hover:scale-110 transition-transform ${stat.color}`}>
-               <stat.icon className="h-8 w-8 opacity-50" />
-             </div>
-             <p className="text-sm text-muted-foreground z-10">{stat.label}</p>
-             <p className="text-3xl font-bold text-white z-10">{stat.value}</p>
-          </GlassCard>
-        ))}
+      <div className="flex flex-col md:flex-row gap-4 mb-6">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input 
+            placeholder="Search employee by name or team..." 
+            className="pl-9 bg-white/5 border-white/10 text-white"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+        <Button variant="outline" className="border-white/10 text-white hover:bg-white/5">
+          <Filter className="h-4 w-4 mr-2" /> Filter
+        </Button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Main Chart */}
-        <GlassCard className="lg:col-span-2 p-6 min-h-[400px]">
-          <h3 className="text-lg font-semibold text-white mb-6">Points Trend (Weekly)</h3>
-          <div className="h-[300px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data}>
-                <defs>
-                  <linearGradient id="colorPoints" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#635BFF" stopOpacity={0.8}/>
-                    <stop offset="95%" stopColor="#635BFF" stopOpacity={0}/>
-                  </linearGradient>
-                </defs>
-                <XAxis dataKey="name" stroke="#6b7280" tickLine={false} axisLine={false} />
-                <YAxis stroke="#6b7280" tickLine={false} axisLine={false} />
-                <Tooltip 
-                  contentStyle={{ backgroundColor: '#1f2937', border: 'none', borderRadius: '8px' }}
-                  itemStyle={{ color: '#fff' }}
-                />
-                <Area type="monotone" dataKey="points" stroke="#635BFF" fillOpacity={1} fill="url(#colorPoints)" />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </GlassCard>
-
-        {/* Live Feed */}
-        <GlassCard className="lg:col-span-1 p-0 overflow-hidden flex flex-col h-[400px]">
-          <div className="p-4 border-b border-white/10 flex justify-between items-center">
-             <h3 className="text-lg font-semibold text-white">Live Activity</h3>
-             <span className="relative flex h-3 w-3">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-3 w-3 bg-secondary"></span>
-              </span>
-          </div>
-          <div className="flex-1 overflow-y-auto p-4 space-y-4">
-            <AnimatePresence mode="popLayout">
-              {liveFeed.length > 0 ? liveFeed.map((item) => (
-                <motion.div 
-                  key={item.id}
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -20 }}
-                  layout
-                  className="flex gap-3 items-start pb-3 border-b border-white/5 last:border-0"
-                >
-                  <div className={cn(
-                    "h-2 w-2 mt-2 rounded-full shrink-0",
-                    item.type === 'success' ? "bg-green-500" :
-                    item.type === 'warning' ? "bg-yellow-500" :
-                    item.type === 'error' ? "bg-red-500" : "bg-primary"
-                  )} />
-                  <div>
-                    <p className="text-sm text-white">
-                      {item.title} <span className="text-muted-foreground text-xs">- {item.message}</span>
-                    </p>
-                    <p className="text-[10px] text-muted-foreground flex items-center gap-1 mt-1">
-                      <Clock className="h-3 w-3" /> {formatDistanceToNow(item.timestamp, { addSuffix: true })}
-                    </p>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {filteredEmployees.map(employee => (
+          <Dialog key={employee.id} open={selectedEmployeeId === employee.id} onOpenChange={(open) => !open && setSelectedEmployeeId(null)}>
+            <DialogTrigger asChild>
+              <GlassCard 
+                className="p-4 cursor-pointer hover:bg-white/10 transition-all group"
+                onClick={() => setSelectedEmployeeId(employee.id)}
+              >
+                <div className="flex items-start gap-4">
+                  <div className="relative">
+                    <img src={employee.avatar} alt={employee.name} className="h-14 w-14 rounded-full border-2 border-white/10 group-hover:border-primary/50 transition-colors" />
+                    <span className={cn(
+                      "absolute bottom-0 right-0 h-3.5 w-3.5 rounded-full border-2 border-[#0a0a10]",
+                      employee.status === 'active' ? "bg-green-500" : "bg-red-500"
+                    )} />
                   </div>
-                </motion.div>
-              )) : (
-                <div className="text-center text-muted-foreground py-10">
-                  <Activity className="h-8 w-8 mx-auto mb-2 opacity-20" />
-                  <p className="text-sm">No recent activity</p>
+                  <div className="flex-1">
+                    <h3 className="font-bold text-white text-lg">{employee.name}</h3>
+                    <p className="text-sm text-primary">{employee.role}</p>
+                    <p className="text-xs text-muted-foreground mt-1">{employee.team}</p>
+                  </div>
+                  <div className="text-right">
+                     <span className={cn(
+                       "text-xs px-2 py-0.5 rounded-full font-medium",
+                       employee.leaves.some(l => l.status === 'pending') ? "bg-yellow-500/20 text-yellow-500 animate-pulse" : "bg-white/5 text-muted-foreground"
+                     )}>
+                       {employee.leaves.some(l => l.status === 'pending') ? 'Action Req' : 'Clear'}
+                     </span>
+                  </div>
                 </div>
-              )}
-            </AnimatePresence>
-          </div>
-        </GlassCard>
+                
+                <div className="mt-4 pt-4 border-t border-white/5 flex justify-between text-sm">
+                  <div className="text-center">
+                    <p className="text-xs text-muted-foreground">Salary</p>
+                    <p className="font-bold text-white">${employee.salary.baseSalary + employee.salary.incentives}</p>
+                  </div>
+                  <div className="text-center">
+                    <p className="text-xs text-muted-foreground">Incentives</p>
+                    <p className="font-bold text-green-400">+${employee.salary.incentives}</p>
+                  </div>
+                  <div className="text-center">
+                    <p className="text-xs text-muted-foreground">Performance</p>
+                    <p className="font-bold text-accent">High</p>
+                  </div>
+                </div>
+              </GlassCard>
+            </DialogTrigger>
+            <EmployeeDetailView employeeId={employee.id} onClose={() => setSelectedEmployeeId(null)} />
+          </Dialog>
+        ))}
       </div>
     </DashboardLayout>
   );

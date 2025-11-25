@@ -6,6 +6,8 @@ export type Team = 'Development' | 'Editing' | 'Marketing' | 'PostMaking';
 export type EmployeeStatus = 'active' | 'inactive';
 export type ProjectPriority = 'High' | 'Medium' | 'Low';
 export type TaskStatus = 'todo' | 'inprogress' | 'completed';
+export type LeaveStatus = 'pending' | 'approved' | 'rejected';
+export type LeaveType = 'vacation' | 'sick' | 'personal' | 'other';
 
 export interface User {
   id: string;
@@ -46,6 +48,24 @@ export interface Task {
 
 // --- New Management Module Types ---
 
+export interface LeaveRequest {
+  id: string;
+  employeeId: string;
+  type: LeaveType;
+  startDate: string;
+  endDate: string;
+  reason: string;
+  status: LeaveStatus;
+  adminComment?: string;
+}
+
+export interface SalaryDetails {
+  baseSalary: number;
+  incentives: number;
+  deductions: number;
+  lastUpdated: number;
+}
+
 export interface Employee {
   id: string;
   name: string;
@@ -55,6 +75,9 @@ export interface Employee {
   phone: string;
   status: EmployeeStatus;
   avatar?: string;
+  salary: SalaryDetails;
+  leaves: LeaveRequest[];
+  queries: { id: string, question: string, answer?: string, date: number }[];
 }
 
 export interface Project {
@@ -96,7 +119,7 @@ interface AppState {
   toggleModule: (taskId: string, moduleId: string) => void;
   addPoints: (amount: number) => void;
   
-  // Basic CRUD for Legacy Tasks (New Requirement)
+  // Basic CRUD for Legacy Tasks
   addTask: (task: Omit<Task, 'id' | 'completedModules' | 'totalModules'>) => void;
   deleteTask: (taskId: string) => void;
 
@@ -106,7 +129,7 @@ interface AppState {
   projectTasks: ProjectTask[];
 
   // Management Actions
-  addEmployee: (employee: Omit<Employee, 'id'>) => void;
+  addEmployee: (employee: Omit<Employee, 'id' | 'salary' | 'leaves' | 'queries'>) => void;
   updateEmployee: (id: string, employee: Partial<Employee>) => void;
   deleteEmployee: (id: string) => void;
 
@@ -117,22 +140,65 @@ interface AppState {
   addProjectTask: (task: Omit<ProjectTask, 'id'>) => void;
   updateProjectTask: (id: string, task: Partial<ProjectTask>) => void;
   deleteProjectTask: (id: string) => void;
+
+  // HR & Admin Specific Actions
+  requestLeave: (employeeId: string, leave: Omit<LeaveRequest, 'id' | 'status' | 'employeeId'>) => void;
+  updateLeaveStatus: (leaveId: string, status: LeaveStatus, adminComment?: string) => void;
+  updateSalary: (employeeId: string, updates: Partial<SalaryDetails>) => void;
+  sendQuery: (employeeId: string, question: string) => void;
+  answerQuery: (employeeId: string, queryId: string, answer: string) => void;
 }
 
 // Seed Data
 const SEED_EMPLOYEES: Employee[] = [
   // Development Team
-  { id: 'e1', name: 'Rama', team: 'Development', role: 'Senior Developer', email: 'rama@company.com', phone: '1234567890', status: 'active', avatar: 'https://i.pravatar.cc/150?u=1' },
-  { id: 'e2', name: 'Gopika', team: 'Development', role: 'Developer', email: 'gopika@company.com', phone: '1234567890', status: 'active', avatar: 'https://i.pravatar.cc/150?u=2' },
-  { id: 'e3', name: 'Shadha', team: 'Development', role: 'Junior Dev', email: 'shadha@company.com', phone: '1234567890', status: 'active', avatar: 'https://i.pravatar.cc/150?u=3' },
-  { id: 'e4', name: 'Haris', team: 'Development', role: 'DevOps', email: 'haris@company.com', phone: '1234567890', status: 'active', avatar: 'https://i.pravatar.cc/150?u=4' },
-  { id: 'e5', name: 'Abu', team: 'Development', role: 'Frontend', email: 'abu@company.com', phone: '1234567890', status: 'active', avatar: 'https://i.pravatar.cc/150?u=5' },
+  { 
+    id: 'e1', name: 'Rama', team: 'Development', role: 'Senior Developer', email: 'rama@company.com', phone: '1234567890', status: 'active', avatar: 'https://i.pravatar.cc/150?u=1',
+    salary: { baseSalary: 5000, incentives: 500, deductions: 0, lastUpdated: Date.now() },
+    leaves: [], queries: []
+  },
+  { 
+    id: 'e2', name: 'Gopika', team: 'Development', role: 'Developer', email: 'gopika@company.com', phone: '1234567890', status: 'active', avatar: 'https://i.pravatar.cc/150?u=2',
+    salary: { baseSalary: 4000, incentives: 300, deductions: 0, lastUpdated: Date.now() },
+    leaves: [], queries: []
+  },
+  { 
+    id: 'e3', name: 'Shadha', team: 'Development', role: 'Junior Dev', email: 'shadha@company.com', phone: '1234567890', status: 'active', avatar: 'https://i.pravatar.cc/150?u=3',
+    salary: { baseSalary: 3000, incentives: 100, deductions: 0, lastUpdated: Date.now() },
+    leaves: [], queries: []
+  },
+  { 
+    id: 'e4', name: 'Haris', team: 'Development', role: 'DevOps', email: 'haris@company.com', phone: '1234567890', status: 'active', avatar: 'https://i.pravatar.cc/150?u=4',
+    salary: { baseSalary: 4500, incentives: 400, deductions: 0, lastUpdated: Date.now() },
+    leaves: [], queries: []
+  },
+  { 
+    id: 'e5', name: 'Abu', team: 'Development', role: 'Frontend', email: 'abu@company.com', phone: '1234567890', status: 'active', avatar: 'https://i.pravatar.cc/150?u=5',
+    salary: { baseSalary: 3500, incentives: 200, deductions: 0, lastUpdated: Date.now() },
+    leaves: [], queries: []
+  },
   
   // Editing / DM Team
-  { id: 'e6', name: 'Imitiyas', team: 'Editing', role: 'Video Editor', email: 'imitiyas@company.com', phone: '1234567890', status: 'active', avatar: 'https://i.pravatar.cc/150?u=6' },
-  { id: 'e7', name: 'Ragav', team: 'Marketing', role: 'Marketing Lead', email: 'ragav@company.com', phone: '1234567890', status: 'active', avatar: 'https://i.pravatar.cc/150?u=7' },
-  { id: 'e8', name: 'Kumar', team: 'PostMaking', role: 'Designer', email: 'kumar@company.com', phone: '1234567890', status: 'active', avatar: 'https://i.pravatar.cc/150?u=8' },
-  { id: 'e9', name: 'Nihil', team: 'Editing', role: 'Editor', email: 'nihil@company.com', phone: '1234567890', status: 'active', avatar: 'https://i.pravatar.cc/150?u=9' },
+  { 
+    id: 'e6', name: 'Imitiyas', team: 'Editing', role: 'Video Editor', email: 'imitiyas@company.com', phone: '1234567890', status: 'active', avatar: 'https://i.pravatar.cc/150?u=6',
+    salary: { baseSalary: 3800, incentives: 250, deductions: 0, lastUpdated: Date.now() },
+    leaves: [], queries: []
+  },
+  { 
+    id: 'e7', name: 'Ragav', team: 'Marketing', role: 'Marketing Lead', email: 'ragav@company.com', phone: '1234567890', status: 'active', avatar: 'https://i.pravatar.cc/150?u=7',
+    salary: { baseSalary: 5500, incentives: 600, deductions: 0, lastUpdated: Date.now() },
+    leaves: [], queries: []
+  },
+  { 
+    id: 'e8', name: 'Kumar', team: 'PostMaking', role: 'Designer', email: 'kumar@company.com', phone: '1234567890', status: 'active', avatar: 'https://i.pravatar.cc/150?u=8',
+    salary: { baseSalary: 3200, incentives: 150, deductions: 0, lastUpdated: Date.now() },
+    leaves: [], queries: []
+  },
+  { 
+    id: 'e9', name: 'Nihil', team: 'Editing', role: 'Editor', email: 'nihil@company.com', phone: '1234567890', status: 'active', avatar: 'https://i.pravatar.cc/150?u=9',
+    salary: { baseSalary: 3000, incentives: 100, deductions: 0, lastUpdated: Date.now() },
+    leaves: [], queries: []
+  },
 ];
 
 const SEED_PROJECTS: Project[] = [
@@ -266,7 +332,13 @@ export const useStore = create<AppState>((set, get) => ({
   addEmployee: (employee) => set((state) => {
     get().addNotification({ title: 'Employee Added', message: `${employee.name} has been added to the team.`, type: 'info' });
     return {
-      employees: [...state.employees, { ...employee, id: Math.random().toString(36).substr(2, 9) }]
+      employees: [...state.employees, { 
+        ...employee, 
+        id: Math.random().toString(36).substr(2, 9),
+        salary: { baseSalary: 3000, incentives: 0, deductions: 0, lastUpdated: Date.now() },
+        leaves: [],
+        queries: []
+      }]
     };
   }),
 
@@ -321,6 +393,12 @@ export const useStore = create<AppState>((set, get) => ({
 
     if (updatedTask.status === 'completed' && oldTask.status !== 'completed') {
        get().addNotification({ title: 'Task Completed', message: `Task marked as completed.`, type: 'success' });
+       
+       // Auto-calculate incentives for simple logic
+       const employee = state.employees.find(e => e.id === oldTask.assignedToId);
+       if (employee) {
+         get().updateSalary(employee.id, { incentives: employee.salary.incentives + 10 });
+       }
     }
 
     return {
@@ -345,5 +423,70 @@ export const useStore = create<AppState>((set, get) => ({
       projects: state.projects.map(p => p.id === projectId ? { ...p, progress } : p)
     };
   }),
+
+  // HR Actions Implementation
+  requestLeave: (employeeId, leave) => set((state) => {
+    const newLeave = { ...leave, id: Math.random().toString(36).substr(2, 9), employeeId, status: 'pending' as LeaveStatus };
+    get().addNotification({ title: 'Leave Requested', message: 'A new leave request needs approval.', type: 'warning' });
+    
+    return {
+      employees: state.employees.map(emp => 
+        emp.id === employeeId 
+        ? { ...emp, leaves: [...emp.leaves, newLeave] }
+        : emp
+      )
+    };
+  }),
+
+  updateLeaveStatus: (leaveId, status, adminComment) => set((state) => {
+    let employeeName = '';
+    const newEmployees = state.employees.map(emp => {
+      const leaveIndex = emp.leaves.findIndex(l => l.id === leaveId);
+      if (leaveIndex === -1) return emp;
+      
+      employeeName = emp.name;
+      const updatedLeaves = [...emp.leaves];
+      updatedLeaves[leaveIndex] = { ...updatedLeaves[leaveIndex], status, adminComment };
+      return { ...emp, leaves: updatedLeaves };
+    });
+
+    get().addNotification({ 
+      title: `Leave ${status === 'approved' ? 'Approved' : 'Rejected'}`, 
+      message: `Leave for ${employeeName} has been processed.`, 
+      type: status === 'approved' ? 'success' : 'error' 
+    });
+
+    return { employees: newEmployees };
+  }),
+
+  updateSalary: (employeeId, updates) => set((state) => ({
+    employees: state.employees.map(emp => 
+      emp.id === employeeId 
+      ? { ...emp, salary: { ...emp.salary, ...updates, lastUpdated: Date.now() } }
+      : emp
+    )
+  })),
+
+  sendQuery: (employeeId, question) => set((state) => {
+    get().addNotification({ title: 'Query Sent', message: 'Question sent to employee.', type: 'info' });
+    return {
+      employees: state.employees.map(emp => 
+        emp.id === employeeId 
+        ? { ...emp, queries: [...emp.queries, { id: Math.random().toString(36).substr(2, 9), question, date: Date.now() }] }
+        : emp
+      )
+    };
+  }),
+
+  answerQuery: (employeeId, queryId, answer) => set((state) => ({
+    employees: state.employees.map(emp => 
+      emp.id === employeeId 
+      ? { 
+          ...emp, 
+          queries: emp.queries.map(q => q.id === queryId ? { ...q, answer } : q)
+        }
+      : emp
+    )
+  })),
 
 }));
