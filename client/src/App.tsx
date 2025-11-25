@@ -8,6 +8,9 @@ import LoginPage from "@/pages/auth/login";
 import EmployeeDashboard from "@/pages/dashboard/employee";
 import AdminDashboard from "@/pages/dashboard/admin";
 import ManagementDashboard from "@/pages/dashboard/management";
+import TasksPage from "@/pages/tasks";
+import RewardsPage from "@/pages/rewards";
+import ProfilePage from "@/pages/profile";
 
 function Router() {
   return (
@@ -16,6 +19,9 @@ function Router() {
       <Route path="/dashboard" component={EmployeeDashboard} />
       <Route path="/admin" component={AdminDashboard} />
       <Route path="/management" component={ManagementDashboard} />
+      <Route path="/tasks" component={TasksPage} />
+      <Route path="/rewards" component={RewardsPage} />
+      <Route path="/profile" component={ProfilePage} />
       <Route component={NotFound} />
     </Switch>
   );

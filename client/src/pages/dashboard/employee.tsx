@@ -8,6 +8,7 @@ import { motion } from "framer-motion";
 import { Bell, Calendar, TrendingUp, Wallet } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
+import { NotificationPopover } from "@/components/layout/notification-popover";
 
 export default function EmployeeDashboard() {
   const { currentUser } = useStore();
@@ -31,9 +32,9 @@ export default function EmployeeDashboard() {
           </motion.h1>
           <p className="text-muted-foreground">{dateStr}</p>
         </div>
-        <GlassCard className="p-2 rounded-full hover:bg-white/10">
-          <Bell className="h-6 w-6 text-white" />
-        </GlassCard>
+        <div className="md:hidden">
+          <NotificationPopover />
+        </div>
       </header>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">

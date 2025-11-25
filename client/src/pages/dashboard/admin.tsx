@@ -1,9 +1,11 @@
 import { DashboardLayout } from "@/components/layout/dashboard-layout";
 import { GlassCard } from "@/components/ui/glass-card";
 import { useStore } from "@/lib/store";
-import { motion } from "framer-motion";
-import { Users, CheckCircle, Activity, Trophy, Bell, Plus } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Users, CheckCircle, Activity, Trophy, Bell, Plus, Clock } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, AreaChart, Area } from 'recharts';
+import { NotificationPopover } from "@/components/layout/notification-popover";
+import { formatDistanceToNow } from "date-fns";
 
 const data = [
   { name: 'Mon', points: 4000 },
@@ -15,15 +17,11 @@ const data = [
   { name: 'Sun', points: 3490 },
 ];
 
-const liveFeed = [
-  { id: 1, text: "Rohit completed Support Task", points: "+5 pts", time: "2m ago", type: "task" },
-  { id: 2, text: "Priya marked PRESENT", points: "", time: "5m ago", type: "attendance" },
-  { id: 3, text: "Aisha added extra task", points: "", time: "12m ago", type: "admin" },
-  { id: 4, text: "Rahul hit a 7-day streak!", points: "🔥", time: "15m ago", type: "gamification" },
-];
-
 export default function AdminDashboard() {
-  const { currentUser } = useStore();
+  const { currentUser, notifications } = useStore();
+  
+  // Filter notifications to create a "Live Feed" simulation
+  const liveFeed = notifications.slice(0, 5);
 
   return (
     <DashboardLayout>
@@ -32,13 +30,9 @@ export default function AdminDashboard() {
           <h1 className="text-3xl font-display font-bold text-white">Admin Overview</h1>
           <p className="text-muted-foreground">Real-time system monitoring</p>
         </div>
-        <div className="flex gap-3">
-          <GlassCard className="p-2 rounded-full hover:bg-white/10 cursor-pointer">
-             <Plus className="h-6 w-6 text-primary" />
-          </GlassCard>
-          <GlassCard className="p-2 rounded-full hover:bg-white/10">
-             <Bell className="h-6 w-6 text-white" />
-          </GlassCard>
+        <div className="flex gap-3 md:hidden">
+          {/* Mobile Header Actions */}
+          <NotificationPopover />
         </div>
       </header>
 
@@ -95,22 +89,38 @@ export default function AdminDashboard() {
               </span>
           </div>
           <div className="flex-1 overflow-y-auto p-4 space-y-4">
-            {liveFeed.map((item) => (
-              <motion.div 
-                key={item.id}
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                className="flex gap-3 items-start pb-3 border-b border-white/5 last:border-0"
-              >
-                <div className="h-2 w-2 mt-2 rounded-full bg-primary shrink-0" />
-                <div>
-                  <p className="text-sm text-white">
-                    {item.text} <span className="text-secondary font-bold">{item.points}</span>
-                  </p>
-                  <p className="text-xs text-muted-foreground">{item.time}</p>
+            <AnimatePresence mode="popLayout">
+              {liveFeed.length > 0 ? liveFeed.map((item) => (
+                <motion.div 
+                  key={item.id}
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -20 }}
+                  layout
+                  className="flex gap-3 items-start pb-3 border-b border-white/5 last:border-0"
+                >
+                  <div className={cn(
+                    "h-2 w-2 mt-2 rounded-full shrink-0",
+                    item.type === 'success' ? "bg-green-500" :
+                    item.type === 'warning' ? "bg-yellow-500" :
+                    item.type === 'error' ? "bg-red-500" : "bg-primary"
+                  )} />
+                  <div>
+                    <p className="text-sm text-white">
+                      {item.title} <span className="text-muted-foreground text-xs">- {item.message}</span>
+                    </p>
+                    <p className="text-[10px] text-muted-foreground flex items-center gap-1 mt-1">
+                      <Clock className="h-3 w-3" /> {formatDistanceToNow(item.timestamp, { addSuffix: true })}
+                    </p>
+                  </div>
+                </motion.div>
+              )) : (
+                <div className="text-center text-muted-foreground py-10">
+                  <Activity className="h-8 w-8 mx-auto mb-2 opacity-20" />
+                  <p className="text-sm">No recent activity</p>
                 </div>
-              </motion.div>
-            ))}
+              )}
+            </AnimatePresence>
           </div>
         </GlassCard>
       </div>

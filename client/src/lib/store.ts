@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
 
 export type UserRole = 'ADMIN' | 'HR' | 'EMPLOYEE';
 export type Team = 'Development' | 'Editing' | 'Marketing' | 'PostMaking';
@@ -15,6 +16,15 @@ export interface User {
   department?: string;
   points: number;
   streak: number;
+}
+
+export interface Notification {
+  id: string;
+  title: string;
+  message: string;
+  type: 'info' | 'success' | 'warning' | 'error';
+  timestamp: number;
+  read: boolean;
 }
 
 // Original Task types for the Employee Dashboard (keeping for compatibility)
@@ -74,11 +84,21 @@ interface AppState {
   currentUser: User | null;
   login: (role: UserRole) => void;
   logout: () => void;
+  updateProfile: (updates: Partial<User>) => void;
+
+  // Notifications
+  notifications: Notification[];
+  addNotification: (notification: Omit<Notification, 'id' | 'timestamp' | 'read'>) => void;
+  markAllRead: () => void;
 
   // Legacy Employee Dashboard Tasks
   tasks: Task[];
   toggleModule: (taskId: string, moduleId: string) => void;
   addPoints: (amount: number) => void;
+  
+  // Basic CRUD for Legacy Tasks (New Requirement)
+  addTask: (task: Omit<Task, 'id' | 'completedModules' | 'totalModules'>) => void;
+  deleteTask: (taskId: string) => void;
 
   // Management Module State
   employees: Employee[];
@@ -126,38 +146,39 @@ const SEED_TASKS: ProjectTask[] = [
   { id: 't3', name: 'Homepage Layout', description: 'Implement the homepage design.', projectId: 'p1', assignedToId: 'e5', status: 'todo', points: 40, deadline: '2025-11-28' },
 ];
 
+const SEED_LEGACY_TASKS: Task[] = [
+  {
+    id: '1',
+    title: 'Daily Sales Report',
+    category: 'Sales',
+    totalModules: 3,
+    completedModules: 0,
+    modules: [
+      { id: 'm1', title: 'Compile Lead Data', points: 10, completed: false },
+      { id: 'm2', title: 'Update CRM', points: 15, completed: false },
+      { id: 'm3', title: 'Send Summary Email', points: 5, completed: false },
+    ]
+  },
+  {
+    id: '2',
+    title: 'Client Outreach',
+    category: 'Marketing',
+    totalModules: 2,
+    completedModules: 0,
+    modules: [
+      { id: 'm4', title: 'Follow up emails (5)', points: 20, completed: false },
+      { id: 'm5', title: 'LinkedIn Engagement', points: 10, completed: false },
+    ]
+  }
+];
+
 export const useStore = create<AppState>((set, get) => ({
   currentUser: null,
-  tasks: [
-    {
-      id: '1',
-      title: 'Daily Sales Report',
-      category: 'Sales',
-      totalModules: 3,
-      completedModules: 0,
-      modules: [
-        { id: 'm1', title: 'Compile Lead Data', points: 10, completed: false },
-        { id: 'm2', title: 'Update CRM', points: 15, completed: false },
-        { id: 'm3', title: 'Send Summary Email', points: 5, completed: false },
-      ]
-    },
-    {
-      id: '2',
-      title: 'Client Outreach',
-      category: 'Marketing',
-      totalModules: 2,
-      completedModules: 0,
-      modules: [
-        { id: 'm4', title: 'Follow up emails (5)', points: 20, completed: false },
-        { id: 'm5', title: 'LinkedIn Engagement', points: 10, completed: false },
-      ]
-    }
-  ],
-  
-  // Seed Data
+  tasks: SEED_LEGACY_TASKS,
   employees: SEED_EMPLOYEES,
   projects: SEED_PROJECTS,
   projectTasks: SEED_TASKS,
+  notifications: [],
 
   login: (role) => set({
     currentUser: {
@@ -172,7 +193,19 @@ export const useStore = create<AppState>((set, get) => ({
     }
   }),
   logout: () => set({ currentUser: null }),
+  updateProfile: (updates) => set(state => ({
+    currentUser: state.currentUser ? { ...state.currentUser, ...updates } : null
+  })),
+
+  // Notifications
+  addNotification: (n) => set(state => ({
+    notifications: [{ ...n, id: Math.random().toString(36).substr(2, 9), timestamp: Date.now(), read: false }, ...state.notifications]
+  })),
+  markAllRead: () => set(state => ({
+    notifications: state.notifications.map(n => ({ ...n, read: true }))
+  })),
   
+  // Legacy Task Actions
   toggleModule: (taskId, moduleId) => set((state) => {
     const newTasks = state.tasks.map(task => {
       if (task.id !== taskId) return task;
@@ -189,6 +222,15 @@ export const useStore = create<AppState>((set, get) => ({
     const task = state.tasks.find(t => t.id === taskId);
     const module = task?.modules.find(m => m.id === moduleId);
     const wasCompleted = module?.completed;
+
+    // Trigger notification
+    if (!wasCompleted) {
+       get().addNotification({
+         title: 'Points Earned!',
+         message: `You completed a module and earned points.`,
+         type: 'success'
+       });
+    }
     
     return { 
       tasks: newTasks,
@@ -198,6 +240,19 @@ export const useStore = create<AppState>((set, get) => ({
       } : null
     };
   }),
+
+  addTask: (task) => set(state => ({
+    tasks: [...state.tasks, { 
+      ...task, 
+      id: Math.random().toString(36).substr(2, 9),
+      completedModules: 0,
+      totalModules: task.modules.length
+    }]
+  })),
+
+  deleteTask: (taskId) => set(state => ({
+    tasks: state.tasks.filter(t => t.id !== taskId)
+  })),
   
   addPoints: (amount) => set(state => ({
     currentUser: state.currentUser ? {
@@ -208,9 +263,12 @@ export const useStore = create<AppState>((set, get) => ({
 
   // --- Management Actions ---
 
-  addEmployee: (employee) => set((state) => ({
-    employees: [...state.employees, { ...employee, id: Math.random().toString(36).substr(2, 9) }]
-  })),
+  addEmployee: (employee) => set((state) => {
+    get().addNotification({ title: 'Employee Added', message: `${employee.name} has been added to the team.`, type: 'info' });
+    return {
+      employees: [...state.employees, { ...employee, id: Math.random().toString(36).substr(2, 9) }]
+    };
+  }),
 
   updateEmployee: (id, updatedEmployee) => set((state) => ({
     employees: state.employees.map(emp => emp.id === id ? { ...emp, ...updatedEmployee } : emp)
@@ -220,9 +278,12 @@ export const useStore = create<AppState>((set, get) => ({
     employees: state.employees.filter(emp => emp.id !== id)
   })),
 
-  addProject: (project) => set((state) => ({
-    projects: [...state.projects, { ...project, id: Math.random().toString(36).substr(2, 9), progress: 0 }]
-  })),
+  addProject: (project) => set((state) => {
+    get().addNotification({ title: 'New Project', message: `${project.name} has been created.`, type: 'info' });
+    return {
+      projects: [...state.projects, { ...project, id: Math.random().toString(36).substr(2, 9), progress: 0 }]
+    };
+  }),
 
   updateProject: (id, updatedProject) => set((state) => ({
     projects: state.projects.map(proj => proj.id === id ? { ...proj, ...updatedProject } : proj)
@@ -233,12 +294,10 @@ export const useStore = create<AppState>((set, get) => ({
   })),
 
   addProjectTask: (task) => set((state) => {
-    // Logic: Add task, then recalculate project progress
     const newTaskId = Math.random().toString(36).substr(2, 9);
     const newTask = { ...task, id: newTaskId };
     const newTasks = [...state.projectTasks, newTask];
     
-    // Recalculate progress for this project
     const projectTasks = newTasks.filter(t => t.projectId === task.projectId);
     const completedTasks = projectTasks.filter(t => t.status === 'completed').length;
     const progress = projectTasks.length > 0 ? Math.round((completedTasks / projectTasks.length) * 100) : 0;
@@ -255,13 +314,14 @@ export const useStore = create<AppState>((set, get) => ({
 
     const newTasks = state.projectTasks.map(t => t.id === id ? { ...t, ...updatedTask } : t);
     
-    // Logic: If status changed to completed, add points to assigned employee (simulated by just updating points logic if needed, but here we focus on project progress)
-    
-    // Recalculate progress
-    const projectId = oldTask.projectId; // Assuming project ID doesn't change often, but if it does, this logic needs to be more complex. For now assume simple update.
+    const projectId = oldTask.projectId;
     const projectTasks = newTasks.filter(t => t.projectId === projectId);
     const completedTasks = projectTasks.filter(t => t.status === 'completed').length;
     const progress = projectTasks.length > 0 ? Math.round((completedTasks / projectTasks.length) * 100) : 0;
+
+    if (updatedTask.status === 'completed' && oldTask.status !== 'completed') {
+       get().addNotification({ title: 'Task Completed', message: `Task marked as completed.`, type: 'success' });
+    }
 
     return {
       projectTasks: newTasks,
@@ -275,7 +335,6 @@ export const useStore = create<AppState>((set, get) => ({
     
     const newTasks = state.projectTasks.filter(t => t.id !== id);
     
-    // Recalculate progress
     const projectId = task.projectId;
     const projectTasks = newTasks.filter(t => t.projectId === projectId);
     const completedTasks = projectTasks.filter(t => t.status === 'completed').length;
