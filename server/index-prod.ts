@@ -7,7 +7,8 @@ import express, { type Express, type Request } from "express";
 import runApp from "./app";
 
 export async function serveStatic(app: Express, server: Server) {
-  const distPath = path.resolve(import.meta.dirname, "public");
+  const currentDir = path.dirname(new URL(import.meta.url).pathname);
+  const distPath = path.resolve(currentDir, "public");
 
   if (!fs.existsSync(distPath)) {
     throw new Error(
